@@ -11,6 +11,8 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const testnet = NETWORKS.testnet;
+const mainnet = NETWORKS.mainnet;
+const submitNet = mainnet; // wallet submission targets mainnet (chain 196)
 let key = null;        // { publicKey, secretKey, keyId } — memory only
 let signed = null;     // { contentHash, metadata, metadataHash, digest, signature }
 let registered = false;
@@ -18,26 +20,30 @@ let registered = false;
 const short = (hex, n = 10) => hex.length > n * 2 + 3 ? `${hex.slice(0, n + 2)}…${hex.slice(-6)}` : hex;
 const fmtTime = (ts) => new Date(ts * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 
-// ---------- live testnet status ----------
-async function loadStatus() {
+// ---------- live registry status (mainnet + testnet) ----------
+async function loadNetStatus(net, prefix) {
   try {
-    const count = await fetchAttestationCount(testnet);
-    $('stat-count').textContent = count;
+    const count = await fetchAttestationCount(net);
+    $(prefix + '-count').textContent = count;
     const rows = [];
     for (let i = Math.max(0, count - 5); i < count; i++) {
-      const att = await fetchAttestation(testnet, i);
+      const att = await fetchAttestation(net, i);
       let handle = '';
-      try { handle = (await fetchKeyRecord(testnet, att.keyId)).handle; } catch { /* keep blank */ }
+      try { handle = (await fetchKeyRecord(net, att.keyId)).handle; } catch { /* keep blank */ }
       rows.push(`<tr><td>#${att.id}</td><td>${handle || '—'}</td>
         <td><code title="${att.contentHash}">${short(att.contentHash, 8)}</code></td>
         <td>${fmtTime(att.timestamp)}</td><td>${att.revoked ? 'revoked' : 'active'}</td></tr>`);
     }
-    $('att-rows').innerHTML = rows.join('') ||
+    $(prefix + '-rows').innerHTML = rows.join('') ||
       '<tr><td colspan="5" class="muted">No attestations yet.</td></tr>';
-    $('stat-status').innerHTML = '<span class="ok">● live</span>';
+    $(prefix + '-status').innerHTML = '<span class="ok">● live</span>';
   } catch (e) {
-    $('stat-status').innerHTML = `<span class="bad">● RPC unreachable (${e.message})</span>`;
+    $(prefix + '-status').innerHTML = `<span class="bad">● RPC unreachable (${e.message})</span>`;
   }
+}
+function loadStatus() {
+  loadNetStatus(mainnet, 'main');
+  loadNetStatus(testnet, 'stat');
 }
 
 // ---------- keygen ----------
@@ -87,14 +93,14 @@ $('sign').onclick = () => {
   const contentHash = hashContent(content);
   const metadataHash = hashMetadata(metadata);
   const digest = attestationDigest({
-    chainId: testnet.chainId, registry: testnet.registry,
+    chainId: submitNet.chainId, registry: submitNet.registry,
     keyId: key.keyId, contentHash, metadataHash,
   });
   const signature = signDigest(key.secretKey, digest);
   signed = { contentHash, metadata, metadataHash, digest, signature };
   $('payload').textContent = JSON.stringify({
-    scheme: 'ML-DSA-65 (FIPS 204)', chainId: testnet.chainId,
-    registry: testnet.registry, keyId: key.keyId,
+    scheme: 'ML-DSA-65 (FIPS 204)', chainId: submitNet.chainId,
+    registry: submitNet.registry, keyId: key.keyId,
     contentHash, metadata, metadataHash,
     digest: toHex(digest), signature: short(toHex(signature), 24) + ' (3,309 bytes)',
     localVerify: verifyLocal(key.publicKey, digest, signature),
@@ -127,11 +133,11 @@ $('verify').onclick = async () => {
   }
 };
 
-// ---------- wallet submission (testnet) ----------
+// ---------- wallet submission (mainnet) ----------
 async function ensureWallet() {
   if (!window.ethereum) throw new Error('No EVM wallet found. Install OKX Wallet or MetaMask, then retry.');
   const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-  const chainHex = '0x' + testnet.chainId.toString(16);
+  const chainHex = '0x' + submitNet.chainId.toString(16);
   try {
     await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: chainHex }] });
   } catch (e) {
@@ -139,11 +145,15 @@ async function ensureWallet() {
     await window.ethereum.request({
       method: 'wallet_addEthereumChain',
       params: [{
-        chainId: chainHex, chainName: testnet.name,
-        rpcUrls: [testnet.rpc], nativeCurrency: testnet.currency,
-        blockExplorerUrls: [testnet.explorer],
+        chainId: chainHex, chainName: submitNet.name,
+        rpcUrls: [submitNet.rpc], nativeCurrency: submitNet.currency,
+        blockExplorerUrls: [submitNet.explorer],
       }],
     });
+  }
+  const current = await window.ethereum.request({ method: 'eth_chainId' });
+  if (parseInt(current, 16) !== submitNet.chainId) {
+    throw new Error(`Wallet is on chain ${parseInt(current, 16)}, expected X Layer mainnet (${submitNet.chainId}). Switch networks and retry.`);
   }
   return accounts[0];
 }
@@ -152,12 +162,12 @@ async function sendTx(data) {
   const from = await ensureWallet();
   return window.ethereum.request({
     method: 'eth_sendTransaction',
-    params: [{ from, to: testnet.registry, data }],
+    params: [{ from, to: submitNet.registry, data }],
   });
 }
 
 const txLink = (hash) =>
-  `<a href="${testnet.explorer}/tx/${hash}" target="_blank" rel="noopener">${short(hash, 12)}</a>`;
+  `<a href="${submitNet.explorer}/tx/${hash}" target="_blank" rel="noopener">${short(hash, 12)}</a>`;
 
 $('register').onclick = async () => {
   if (!key) return;
@@ -165,7 +175,7 @@ $('register').onclick = async () => {
   $('submit-status').textContent = 'Waiting for wallet…';
   try {
     const digest = registerDigest({
-      chainId: testnet.chainId, registry: testnet.registry, keyId: key.keyId, handle,
+      chainId: submitNet.chainId, registry: submitNet.registry, keyId: key.keyId, handle,
     });
     const sig = signDigest(key.secretKey, digest);
     const hash = await sendTx(encodeRegisterKey(key.publicKey, handle, sig));

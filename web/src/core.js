@@ -24,7 +24,7 @@ export const NETWORKS = {
     name: 'X Layer mainnet',
     chainId: 196,
     rpc: 'https://rpc.xlayer.tech',
-    registry: null, // mainnet deploy pending (2-3 Jan 2027)
+    registry: '0xcd5d20f130531c7314db3d72550338114227c280', // deployed 2026-12-30
     explorer: 'https://www.okx.com/web3/explorer/xlayer',
     currency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
   },
