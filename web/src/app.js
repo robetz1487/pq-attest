@@ -22,6 +22,9 @@ const fmtTime = (ts) => new Date(ts * 1000).toISOString().replace('T', ' ').slic
 
 // ---------- live registry status (mainnet + testnet) ----------
 async function loadNetStatus(net, prefix) {
+  // Defensive: if the page and bundle ever get out of sync (stale cache),
+  // missing panel elements must not throw a misleading "RPC unreachable".
+  if (!$(prefix + '-count') || !$(prefix + '-rows') || !$(prefix + '-status')) return;
   try {
     const count = await fetchAttestationCount(net);
     $(prefix + '-count').textContent = count;
