@@ -82,7 +82,31 @@
   PQ Attest provides post-quantum authorization and timestamping verified on-chain, not a fully
   quantum-proof account. An attestation transaction costs a fraction of a cent at current gas.</p>
 
-  <h2>Live on X Layer testnet</h2>
+  <h2>Live on X Layer mainnet</h2>
+  <div class="grid">
+    <div class="card"><div class="muted">Registry status</div>
+      <div class="stat" id="main-status">…</div>
+      <div class="muted">chain 196</div></div>
+    <div class="card"><div class="muted">Attestations on-chain</div>
+      <div class="stat" id="main-count">…</div>
+      <div class="muted">queried live from the contract</div></div>
+    <div class="card"><div class="muted">Registry contract</div>
+      <p><code>0xcd5d20f1…27c280</code></p>
+      <a href="https://www.okx.com/web3/explorer/xlayer/address/0xcd5d20f130531c7314db3d72550338114227c280"
+         target="_blank" rel="noopener">View in explorer ↗</a></div>
+  </div>
+  <div class="card">
+    <h3>Latest mainnet attestations</h3>
+    <table>
+      <thead><tr><th>ID</th><th>Handle</th><th>Content hash</th><th>Timestamp</th><th>Status</th></tr></thead>
+      <tbody id="main-rows"><tr><td colspan="5" class="muted">Loading from mainnet…</td></tr></tbody>
+    </table>
+    <p class="muted">Attestation #0 is a real Bounty Terms Checker scan (score 95, PROMISING),
+    registered under the handle <b>Robetz1487</b> on 2026-12-30 — the first post-quantum
+    attestation published through this registry on X Layer mainnet.</p>
+  </div>
+
+  <h2>Also live on X Layer testnet</h2>
   <div class="grid">
     <div class="card"><div class="muted">Registry status</div>
       <div class="stat" id="stat-status">…</div>
@@ -96,13 +120,13 @@
          target="_blank" rel="noopener">View in explorer ↗</a></div>
   </div>
   <div class="card">
-    <h3>Latest attestations</h3>
+    <h3>Latest testnet attestations</h3>
     <table>
       <thead><tr><th>ID</th><th>Handle</th><th>Content hash</th><th>Timestamp</th><th>Status</th></tr></thead>
-      <tbody id="att-rows"><tr><td colspan="5" class="muted">Loading from testnet…</td></tr></tbody>
+      <tbody id="stat-rows"><tr><td colspan="5" class="muted">Loading from testnet…</td></tr></tbody>
     </table>
-    <p class="muted">Attestation #0 is a real Bounty Terms Checker scan (score 95, PROMISING),
-    registered under the handle <b>Robetz1487</b> on 2026-12-30.</p>
+    <p class="muted">The same scan was attested on testnet first, end-to-end, before the
+    mainnet deployment.</p>
   </div>
 
   <h2>Try it in your browser</h2>
@@ -142,28 +166,30 @@
   </div>
 
   <div class="card">
-    <h3>4. Publish on testnet (wallet)</h3>
+    <h3>4. Publish on mainnet (wallet)</h3>
     <label>Handle</label>
     <input id="handle" placeholder="e.g. Robetz1487">
     <button id="register" disabled>4a. Register key</button>
     <button id="attest-submit" disabled>4b. Submit attestation</button>
     <p id="submit-status"></p>
-    <p class="muted">Needs an EVM wallet (OKX Wallet / MetaMask) with a little testnet OKB —
-    free from the <a href="https://web3.okx.com/xlayer/faucet" target="_blank" rel="noopener">official
-    faucet</a>. The page switches your wallet to X Layer testnet (chain 1952) for you.
-    Mainnet deployment follows in this hackathon; the same flow then runs on chain 196.</p>
+    <p class="muted">Needs an EVM wallet (OKX Wallet / MetaMask) with a little OKB on
+    X Layer mainnet — an attestation costs a fraction of a cent at current gas. The page
+    switches your wallet to X Layer mainnet (chain 196) and refuses to send on any other
+    chain. Prefer a free rehearsal first? The
+    <a href="https://web3.okx.com/xlayer/faucet" target="_blank" rel="noopener">official
+    faucet</a> funds testnet wallets, and the same registry is live on testnet above.</p>
   </div>
 
   <h2>Deployment</h2>
   <table>
     <thead><tr><th>Network</th><th>Registry</th><th>Status</th></tr></thead>
     <tbody>
+      <tr><td>X Layer mainnet (196)</td>
+        <td><code>0xcd5d20f130531c7314db3d72550338114227c280</code></td>
+        <td><span class="ok">deployed 2026-12-30, first attestation live</span></td></tr>
       <tr><td>X Layer testnet (1952)</td>
         <td><code>0x95a8b21ce2f6d94901ec565bd3be5e4b698acbdb</code></td>
         <td><span class="ok">deployed + verified end-to-end</span></td></tr>
-      <tr><td>X Layer mainnet (196)</td>
-        <td class="muted">precompile verified live read-only; registry deploy next</td>
-        <td>in progress</td></tr>
     </tbody>
   </table>
 
