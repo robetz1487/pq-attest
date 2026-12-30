@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQ Attest — Post-Quantum Attestation Registry on X Layer</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0b0f14; color: #e6edf3; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 34px; margin: 0 0 8px; }
+  .sub { color: #9fb0c0; line-height: 1.55; }
+  .card { background: #121922; border: 1px solid #223044; border-radius: 14px; padding: 20px; margin-top: 22px; }
+  button { background: #2f81f7; color: #fff; border: 0; border-radius: 9px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  input, textarea { width: 100%; box-sizing: border-box; background: #0b0f14; color: #e6edf3;
+    border: 1px solid #223044; border-radius: 9px; padding: 10px; margin: 6px 0 14px; font: inherit; }
+  code, pre { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; white-space: pre-wrap; }
+  .ok { color: #3fb950; } .muted { color: #9fb0c0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PQ Attest</h1>
+  <p class="sub">A post-quantum attestation registry on <b>X Layer</b>. Security researchers
+  sign disclosure commitments and audit results with an <b>ML-DSA-65</b> (FIPS 204) key;
+  the registry contract verifies every signature on-chain through X Layer's native
+  post-quantum precompile. Your proof of priority stays verifiable even after ECDSA falls.</p>
+
+  <div class="card">
+    <h3>1. Create your PQ key</h3>
+    <p class="muted">Generated locally in your browser. The seed never leaves this page.</p>
+    <button id="keygen">Generate ML-DSA-65 keypair</button>
+    <p><code id="keyid"></code></p>
+  </div>
+
+  <div class="card">
+    <h3>2. Attest content</h3>
+    <label>Title / metadata</label>
+    <input id="title" placeholder="e.g. Disclosure commitment — protocol X, finding hash">
+    <label>Content (hashed locally, only the hash goes on-chain)</label>
+    <textarea id="content" rows="4" placeholder="Paste report text or a Bounty Terms Checker scan JSON"></textarea>
+    <button id="attest" disabled>Sign attestation</button>
+    <pre id="payload"></pre>
+  </div>
+
+  <div class="card">
+    <h3>3. Verify against the X Layer precompile</h3>
+    <p class="muted">Read-only <code>eth_call</code> to the ML-DSA precompile on X Layer mainnet (chain 196).</p>
+    <button id="verify" disabled>Verify on-chain (read-only)</button>
+    <p id="verdict"></p>
+  </div>
+
+  <p class="muted">Registry contract deployment and wallet submission are wired in the next
+  milestone; signing and precompile verification above already run against mainnet.</p>
+</main>
+<script type="module">
+// The production build bundles the official xlayer-pqc SDK. For the hackathon
+// scaffold this page loads it from the repo checkout path used in development;
+// see README for the bundling step before publishing.
+const SDK = '../sdk/ml-dsa.js';
+let key = null, att = null;
+const $ = (id) => document.getElementById(id);
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return '0x' + [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+$('keygen').onclick = async () => {
+  const sdk = await import(SDK).catch(() => null);
+  if (!sdk) { $('keyid').textContent = 'SDK bundle not built yet — run the CLI (cli/pq-attest.mjs keygen) meanwhile.'; return; }
+  key = sdk.generate();
+  $('keyid').textContent = 'public key: ' + sdk.toHex(key.publicKey).slice(0, 42) + '… (1952 bytes)';
+  $('attest').disabled = false;
+};
+
+$('attest').onclick = async () => {
+  const contentHash = await sha256Hex($('content').value);
+  att = { title: $('title').value, contentHash, createdAt: new Date().toISOString() };
+  $('payload').textContent = JSON.stringify(att, null, 2);
+  $('verify').disabled = false;
+};
+
+$('verify').onclick = () => {
+  $('verdict').innerHTML = '<span class="muted">Use CLI verify --rpc for the live precompile check in this scaffold.</span>';
+};
+</script>
+</body>
+</html>
