@@ -77,6 +77,43 @@ node cli/pq-attest.mjs verify attestation.json --rpc https://rpc.xlayer.tech
 - `scripts/verify-precompile.mjs` — reproducible live precompile check
 - `assets/logo-256.png` — project logo
 
+## Mainnet deployment (X Layer mainnet, chain 196)
+
+Status: **deployed and live on 2026-12-30**, with the first attestation
+published the same evening. Deployer / key owner:
+`0xb6761a74c91cd717db452d59efe5ec1c9e90f65f` (balance after deployment,
+registration and attestation: ~0.00923 OKB; total gas for the three
+transactions below was 1,462,374 at ~0.02 gwei — a fraction of a cent).
+
+| Item | Value |
+|---|---|
+| Registry | `0xcd5d20f130531c7314db3d72550338114227c280` |
+| Deploy tx | `0x3dbc6cf1d4a43ac7288d7511791db75f882a91ffea5460272e6ba236b9627b5f` (block 79,872,847, gas 935,407) |
+| registerKey tx (handle `Robetz1487`) | `0xf352b0a883828e8c352fcc36d87c940d3ed8aa0543229745154f6767aaa2003e` (block 79,873,426, gas 233,310) |
+| attest tx (Bounty Terms Checker scan, score 95, PROMISING) | `0x1afe894af40f3a8781c2e0d765e9ab790d3d738b9be1e5410ed25fb22298302a` (block 79,873,454, gas 293,657) |
+| ML-DSA keyId | `0x92514e6797a9535e02273c9d392a7181185384756cd92a38c064a658bfb3f90c` |
+| Attestation #0 contentHash | `0xab2db5ac9b04a343dbef07cb8b1a0730a780644e03e87afe14b39f2f307262a6` |
+| Attestation #0 metadataHash | `0x276cf3c8a462902d476d7e0c2e3858bf751df831c059490894739c2387599241` |
+| Attestation #0 timestamp | 2026-12-30 14:54:50 UTC (21:54:50 WIB), not revoked |
+| Explorer | https://www.okx.com/web3/explorer/xlayer/address/0xcd5d20f130531c7314db3d72550338114227c280 |
+
+Attestation #0 is the same Bounty Terms Checker scan first attested on
+testnet (identical content/metadata hashes), now committed on mainnet
+under the handle `Robetz1487`. The website queries this registry live:
+https://robetz1487.github.io/pq-attest/
+
+Verify it yourself (read-only):
+
+```bash
+# attestationCount() -> 1
+curl -s https://rpc.xlayer.tech -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xcd5d20f130531c7314db3d72550338114227c280","data":"0xa15b9321"},"latest"]}'
+# attestations(0) -> keyId, contentHash, metadataHash, timestamp, revoked
+curl -s https://rpc.xlayer.tech -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xcd5d20f130531c7314db3d72550338114227c280","data":"0x01daf26b0000000000000000000000000000000000000000000000000000000000000000"},"latest"]}'
+# or open the explorer link above
+```
+
 ## Testnet deployment (X Layer testnet, chain 1952)
 
 Status: **deployed and verified end-to-end on 2026-12-30** (funded with
@@ -118,15 +155,16 @@ reload; the page never asks for a wallet private key or seed phrase.
 What it does:
 
 - Explains the problem (ECDSA vs quantum) and how the registry works.
-- Shows live testnet status: attestation count and latest attestations
-  queried straight from the registry contract.
+- Shows live mainnet and testnet status: attestation count and latest
+  attestations queried straight from both registry contracts.
 - Generate a key, attest content (Bounty Terms Checker scan JSON is
   detected automatically; score/verdict become metadata).
 - Verify the signature against the live ML-DSA precompile on testnet
   **and** mainnet via read-only `eth_call`, including a tampered-signature
   rejection check.
-- Publish on testnet via `window.ethereum` (OKX Wallet / MetaMask):
-  registerKey, then attest. The page switches the wallet to chain 1952.
+- Publish on mainnet via `window.ethereum` (OKX Wallet / MetaMask):
+  registerKey, then attest. The page switches the wallet to chain 196
+  and refuses to send on any other chain.
 
 Build and test:
 
@@ -139,27 +177,27 @@ npm test        # headless core test vs live testnet + mainnet (read-only)
 `docs/` is the GitHub Pages package. To publish: push `web/` + `docs/`,
 then in the repo go to **Settings → Pages → Build and deployment →
 Source: Deploy from a branch → Branch: `main`, folder: `/docs` → Save**.
-The site appears at `https://robetz1487.github.io/pq-attest/` within a
-minute or two. (Not yet enabled — awaiting owner approval.)
+The site is live at `https://robetz1487.github.io/pq-attest/`.
 
-Verified 2026-12-30: core test 13/13 against live chains (keygen, sign,
-digest matches the contract's `attestationDigest()`, precompile accepts on
+Verified 2026-12-30: core test against live chains (keygen, sign, digest
+matches both contracts' `attestationDigest()`, precompile accepts on
 testnet + mainnet and rejects a tampered signature, `registerKey`
-simulation returns the keyId, registry query returns attestation #0 /
-handle `Robetz1487`), and the built bundle executed end-to-end with a DOM
-stub (live status, keygen, sample-scan signing, VALID/VALID/REJECTED
-verdicts).
+simulations return the keyId on both networks, registry queries return
+attestation #0 / handle `Robetz1487` on mainnet and testnet), and the
+built bundle executed end-to-end with a DOM stub (live mainnet + testnet
+status, keygen, sample-scan signing, VALID/VALID/REJECTED verdicts).
 
 ## Status
 
-Phase 1 (30–31 Dec 2026): precompile verified on mainnet + testnet, SDK
-tested, contract + CLI working locally, scan attestation verified against
-the live mainnet precompile, repo published, hackathon registration
-submitted. Testnet phase complete 2026-12-30: registry deployed to X Layer
-testnet and verified end-to-end (see above). Web UI bundled the same
-evening (see above); hosting package ready in `docs/`, GitHub Pages not yet
-enabled. Next: publish web UI + enable Pages (owner approval), mainnet
-deploy (needs the owner's X Layer wallet with a little OKB for gas), demo
-video, final submission targeted 4 Jan 2027.
+Phase 1 (30 Dec 2026): precompile verified on mainnet + testnet, SDK
+tested, contract + CLI working locally, repo published, hackathon
+registration submitted. Testnet phase complete the same day: registry
+deployed to X Layer testnet and verified end-to-end. Web UI bundled and
+hosted on GitHub Pages the same evening. Mainnet phase complete
+2026-12-30: registry deployed to X Layer mainnet and the first
+attestation (Bounty Terms Checker scan, handle `Robetz1487`) published
+on-chain (see above); the website now shows live mainnet status and
+submits to chain 196. Next: demo video, final submission targeted
+4 Jan 2027.
 
 MIT license.
