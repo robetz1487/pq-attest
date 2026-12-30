@@ -14,6 +14,7 @@ const check = (name, ok, extra = '') => {
 };
 
 const testnet = NETWORKS.testnet;
+const mainnet = NETWORKS.mainnet;
 
 // 1. Keygen + sign attestation digest for the live testnet registry
 const key = generateKeypair();
@@ -83,6 +84,48 @@ check('attestations(0) readable', att0.keyId.startsWith('0x') && att0.timestamp 
   `keyId ${att0.keyId.slice(0, 18)}… ts ${att0.timestamp}`);
 const rec = await fetchKeyRecord(testnet, att0.keyId);
 check('keys(keyId) readable', rec.registeredAt > 0, `handle=${rec.handle} owner=${rec.owner}`);
+
+// 6. Query the live mainnet registry state + simulate submission calldata
+check('mainnet registry configured', !!mainnet.registry, mainnet.registry);
+const mCount = await fetchAttestationCount(mainnet);
+check('mainnet attestationCount() >= 1', mCount >= 1, `count=${mCount}`);
+const mAtt0 = await fetchAttestation(mainnet, 0);
+check('mainnet attestations(0) readable', mAtt0.keyId.startsWith('0x') && mAtt0.timestamp > 0,
+  `keyId ${mAtt0.keyId.slice(0, 18)}… ts ${mAtt0.timestamp}`);
+const mRec = await fetchKeyRecord(mainnet, mAtt0.keyId);
+check('mainnet keys(keyId) readable', mRec.registeredAt > 0,
+  `handle=${mRec.handle} owner=${mRec.owner}`);
+const mDigest = attestationDigest({
+  chainId: mainnet.chainId, registry: mainnet.registry,
+  keyId: key.keyId, contentHash, metadataHash,
+});
+check('mainnet digest matches contract attestationDigest()',
+  await ethCall(mainnet.rpc, mainnet.registry,
+    encodeAttestationDigestCall(key.keyId, contentHash, metadataHash)) === toHex(mDigest));
+const mSig = signDigest(key.secretKey, mDigest);
+check('precompile mainnet accepts mainnet-bound sig',
+  await verifyViaPrecompile(mainnet.rpc, key.publicKey, mSig, mDigest));
+const mRegDigest = registerDigest({
+  chainId: mainnet.chainId, registry: mainnet.registry,
+  keyId: key.keyId, handle: 'web-ui-test',
+});
+const mRegSig = signDigest(key.secretKey, mRegDigest);
+try {
+  const out = await ethCall(mainnet.rpc, mainnet.registry,
+    encodeRegisterKey(key.publicKey, 'web-ui-test', mRegSig));
+  check('mainnet registerKey eth_call simulation succeeds',
+    out.slice(2) === key.keyId.slice(2), 'returns keyId');
+} catch (e) {
+  check('mainnet registerKey eth_call simulation succeeds', false, e.message);
+}
+try {
+  await ethCall(mainnet.rpc, mainnet.registry,
+    encodeAttest(key.publicKey, contentHash, metadataHash, mSig));
+  check('mainnet attest eth_call reverts KeyNotRegistered for unregistered key', false, 'no revert');
+} catch (e) {
+  check('mainnet attest eth_call reverts KeyNotRegistered for unregistered key',
+    /revert/i.test(e.message), e.message.slice(0, 80));
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
