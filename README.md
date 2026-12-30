@@ -76,11 +76,45 @@ node cli/pq-attest.mjs verify attestation.json --rpc https://rpc.xlayer.tech
 - `scripts/verify-precompile.mjs` — reproducible live precompile check
 - `assets/logo-256.png` — project logo
 
+## Testnet deployment (X Layer testnet, chain 1952)
+
+Status: **deployed and verified end-to-end on 2026-12-30** (funded with
+0.2 OKB from the official faucet; ~0.19994 OKB remained after all three
+transactions). Throwaway testnet-only deployer wallet (never used on
+mainnet): `0xf738c438368997b7a0c3fc95e68d9de33255af9e`.
+
+| Item | Value |
+|---|---|
+| Registry | `0x95a8b21ce2f6d94901ec565bd3be5e4b698acbdb` |
+| Deploy tx | `0x5d679c76bd6ce63c5f64957c45922d260b8a8e5fa5208388352301a0e32d1f1f` (gas 935,407) |
+| registerKey tx (handle `Robetz1487`) | `0x158be2885ad7766866eb6fd1877eccd7b6f12625f24db5ccf6a79e36e50304c0` (gas 233,250) |
+| attest tx (Bounty Terms Checker scan, score 95, PROMISING) | `0x5abc7f97829c32f911415d66a4a0fe09aa94cc97bdb3c6c59f4d79d98dfcb3c9` (gas 293,849) |
+| ML-DSA keyId | `0xd658059ae10198c83282d8fdfbc26fa2029e6b620429362d9334beb1a726c46e` |
+| Explorer | https://www.okx.com/web3/explorer/xlayer-test/address/0x95a8b21ce2f6d94901ec565bd3be5e4b698acbdb |
+
+End-to-end checks passed in the same run: the attestation digest computed
+locally matched the contract's, `attestationCount()` returned 1,
+`attestations(0)` returned the registered keyId and content hash, and a
+tampered signature was rejected (revert) via `eth_call`.
+
+Verify it yourself (read-only):
+
+```bash
+# attestationCount() -> 1
+curl -s https://testrpc.xlayer.tech -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x95a8b21ce2f6d94901ec565bd3be5e4b698acbdb","data":"0xa15b9321"},"latest"]}'
+# or open the explorer link above
+```
+
 ## Status
 
 Phase 1 (30–31 Dec 2026): precompile verified on mainnet + testnet, SDK
 tested, contract + CLI working locally, scan attestation verified against
-the live mainnet precompile. Next: deploy testnet → mainnet, bundle the web
-UI with wallet submission, demo video, submit before 4 Jan 2027.
+the live mainnet precompile, repo published, hackathon registration
+submitted. Testnet phase complete 2026-12-30: registry deployed to X Layer
+testnet and verified end-to-end (see above). Next: mainnet deploy (needs
+the owner's X Layer wallet with a little OKB for gas), bundle the web UI
+with wallet submission and host it, demo video, final submission targeted
+4 Jan 2027.
 
 MIT license.

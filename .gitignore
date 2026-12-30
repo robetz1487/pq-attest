@@ -1,0 +1,11 @@
+# keys and secrets — never publish
+pq-key.json
+*.key.json
+wallet.json
+.secrets*/
+.env
+
+# build artifacts
+out/
+cache/
+node_modules/
