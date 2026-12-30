@@ -72,7 +72,8 @@ node cli/pq-attest.mjs verify attestation.json --rpc https://rpc.xlayer.tech
 - `contracts/MockMLDSA.sol` — test-only precompile stand-in
 - `test/` — Foundry tests, 4/4 passing
 - `cli/pq-attest.mjs` — keygen, sign-file, attest-scan, verify
-- `web/index.html` — one-page UI scaffold (SDK bundling + wallet submission next)
+- `web/` — one-page web UI (source in `web/src/`, bundled with esbuild)
+- `docs/` — built static site for GitHub Pages (`index.html` + `app.js` + logo)
 - `scripts/verify-precompile.mjs` — reproducible live precompile check
 - `assets/logo-256.png` — project logo
 
@@ -106,15 +107,59 @@ curl -s https://testrpc.xlayer.tech -H 'Content-Type: application/json' \
 # or open the explorer link above
 ```
 
+## Web UI
+
+One static page, no server: ML-DSA-65 keygen/signing runs entirely in the
+browser (`@noble/post-quantum`, the library under OKX's official
+`xlayer-pqc` SDK, empty context string matching the precompile). The demo
+secret key lives only in page memory — never sent, never stored, gone on
+reload; the page never asks for a wallet private key or seed phrase.
+
+What it does:
+
+- Explains the problem (ECDSA vs quantum) and how the registry works.
+- Shows live testnet status: attestation count and latest attestations
+  queried straight from the registry contract.
+- Generate a key, attest content (Bounty Terms Checker scan JSON is
+  detected automatically; score/verdict become metadata).
+- Verify the signature against the live ML-DSA precompile on testnet
+  **and** mainnet via read-only `eth_call`, including a tampered-signature
+  rejection check.
+- Publish on testnet via `window.ethereum` (OKX Wallet / MetaMask):
+  registerKey, then attest. The page switches the wallet to chain 1952.
+
+Build and test:
+
+```bash
+cd web && npm install
+npm run build   # bundles src/app.js -> ../docs/app.js, copies index + logo
+npm test        # headless core test vs live testnet + mainnet (read-only)
+```
+
+`docs/` is the GitHub Pages package. To publish: push `web/` + `docs/`,
+then in the repo go to **Settings → Pages → Build and deployment →
+Source: Deploy from a branch → Branch: `main`, folder: `/docs` → Save**.
+The site appears at `https://robetz1487.github.io/pq-attest/` within a
+minute or two. (Not yet enabled — awaiting owner approval.)
+
+Verified 2026-12-30: core test 13/13 against live chains (keygen, sign,
+digest matches the contract's `attestationDigest()`, precompile accepts on
+testnet + mainnet and rejects a tampered signature, `registerKey`
+simulation returns the keyId, registry query returns attestation #0 /
+handle `Robetz1487`), and the built bundle executed end-to-end with a DOM
+stub (live status, keygen, sample-scan signing, VALID/VALID/REJECTED
+verdicts).
+
 ## Status
 
 Phase 1 (30–31 Dec 2026): precompile verified on mainnet + testnet, SDK
 tested, contract + CLI working locally, scan attestation verified against
 the live mainnet precompile, repo published, hackathon registration
 submitted. Testnet phase complete 2026-12-30: registry deployed to X Layer
-testnet and verified end-to-end (see above). Next: mainnet deploy (needs
-the owner's X Layer wallet with a little OKB for gas), bundle the web UI
-with wallet submission and host it, demo video, final submission targeted
-4 Jan 2027.
+testnet and verified end-to-end (see above). Web UI bundled the same
+evening (see above); hosting package ready in `docs/`, GitHub Pages not yet
+enabled. Next: publish web UI + enable Pages (owner approval), mainnet
+deploy (needs the owner's X Layer wallet with a little OKB for gas), demo
+video, final submission targeted 4 Jan 2027.
 
 MIT license.
